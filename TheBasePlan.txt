@@ -1,0 +1,10 @@
+I'm creating a desktop application for a small business called The Base, the main focus of the app for now is to create a credit
+system, where customers would give their info (In person) Like Name, nickname, phone number (to be identified) and then users
+would have a balance in this store depending on what they trade-in. In this case, the system needs to be able to keep track of
+the transactions a user has done to add to (or decrement their credit). A operation of this sort would be, for example, 
+type of transaction (add, decrement credit), description of the operation (what they traded for credit), the amount of credit added
+or decremented, and an optional photo of what was traded in. An admin user (owner of the business) would be the one to manipulate
+the orders all the time, so maybe we need authentication of some sorts (maybe google? that would be easy for the admins).
+I would need help with the technologies to achieve this (front end, back end, database that supports images), since it's a 
+desktop app, not sure if it would be ideal to build it so it is compatible with windows and mac, and what would be the options
+ for that, you can stop and ask any question regarding this plan.

@@ -1,0 +1,165 @@
+const { getDatabase, saveDatabase, execParams } = require('../database')
+const { dialog } = require('electron')
+const fs = require('fs')
+
+function transactionHandlers(ipcMain) {
+  // List transactions for a customer with pagination
+  ipcMain.handle('transactions:list', async (_event, customerId, page = 1, limit = 10) => {
+    const db = getDatabase()
+    const offset = (page - 1) * limit
+
+    const totalResult = execParams(
+      'SELECT COUNT(*) as count FROM transactions WHERE customer_id = ?',
+      [customerId]
+    )
+    const total = totalResult[0]?.values[0]?.[0] || 0
+
+    const result = execParams(`
+      SELECT id, customer_id, type, amount, description,
+             CASE WHEN photo IS NOT NULL THEN 1 ELSE 0 END as has_photo,
+             photo_mime, created_at
+      FROM transactions
+      WHERE customer_id = ?
+      ORDER BY created_at DESC
+      LIMIT ? OFFSET ?
+    `, [customerId, limit, offset])
+
+    const rows = result[0]?.values.map(row => ({
+      id: row[0],
+      customerId: row[1],
+      type: row[2],
+      amount: row[3],
+      description: row[4],
+      hasPhoto: row[5] === 1,
+      photoMime: row[6],
+      createdAt: row[7]
+    })) || []
+
+    return { transactions: rows, total, page, limit }
+  })
+
+  // Create transaction
+  ipcMain.handle('transactions:create', async (_event, data) => {
+    const db = getDatabase()
+    try {
+      // Insert transaction
+      let photoBuffer = null
+      let photoMime = null
+
+      if (data.photoBase64 && data.photoMime) {
+        const base64Data = data.photoBase64.replace(/^data:image\/\w+;base64,/, '')
+        photoBuffer = Buffer.from(base64Data, 'base64')
+        photoMime = data.photoMime
+      }
+
+      db.run(`
+        INSERT INTO transactions (customer_id, type, amount, description, photo, photo_mime)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `, [data.customerId, data.type, data.amount, data.description, photoBuffer, photoMime])
+
+      // Update customer balance
+      const balanceChange = data.type === 'add' ? data.amount : -data.amount
+      db.run(`
+        UPDATE customers
+        SET balance = balance + ?, updated_at = datetime('now', 'localtime')
+        WHERE id = ?
+      `, [balanceChange, data.customerId])
+
+      saveDatabase()
+
+      const idResult = db.exec('SELECT last_insert_rowid()')
+      const id = idResult[0]?.values[0]?.[0]
+
+      return { success: true, id }
+    } catch (err) {
+      return { success: false, error: err.message }
+    }
+  })
+
+  // Get photo for a transaction
+  ipcMain.handle('transactions:get-photo', async (_event, id) => {
+    const db = getDatabase()
+    const result = execParams(
+      'SELECT photo, photo_mime FROM transactions WHERE id = ? AND photo IS NOT NULL',
+      [id]
+    )
+
+    if (!result[0]?.values[0]) {
+      return { photo: null }
+    }
+
+    const row = result[0].values[0]
+    const photoData = row[0]
+    const mimeType = row[1]
+
+    if (photoData) {
+      const base64 = Buffer.from(photoData).toString('base64')
+      return { photo: `data:${mimeType || 'image/jpeg'};base64,${base64}` }
+    }
+
+    return { photo: null }
+  })
+
+  // Get recent transactions (for dashboard)
+  ipcMain.handle('transactions:recent', async (_event, limit = 10) => {
+    const db = getDatabase()
+    const result = execParams(`
+      SELECT t.id, t.customer_id, t.type, t.amount, t.description, t.created_at,
+             c.name as customer_name
+      FROM transactions t
+      JOIN customers c ON t.customer_id = c.id
+      ORDER BY t.created_at DESC
+      LIMIT ?
+    `, [limit])
+
+    const rows = result[0]?.values.map(row => ({
+      id: row[0],
+      customerId: row[1],
+      type: row[2],
+      amount: row[3],
+      description: row[4],
+      createdAt: row[5],
+      customerName: row[6]
+    })) || []
+
+    return { transactions: rows }
+  })
+
+  // Open image file dialog
+  ipcMain.handle('dialog:open-image', async () => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [
+        { name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp'] }
+      ]
+    })
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return { file: null }
+    }
+
+    const filePath = result.filePaths[0]
+    const fileBuffer = fs.readFileSync(filePath)
+    const ext = filePath.split('.').pop().toLowerCase()
+    const mimeMap = {
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      gif: 'image/gif',
+      webp: 'image/webp'
+    }
+
+    // Convert to base64
+    const base64 = fileBuffer.toString('base64')
+    const mimeType = mimeMap[ext] || 'image/jpeg'
+
+    return {
+      file: {
+        data: `data:${mimeType};base64,${base64}`,
+        mime: mimeType
+      }
+    }
+  })
+}
+
+module.exports = { transactionHandlers }
