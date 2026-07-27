@@ -4,8 +4,9 @@ import { useAuth } from '../contexts/AuthContext'
 import {
   HiOutlineHome,
   HiOutlineUsers,
-  HiOutlineCog6Tooth,
-  HiOutlineArrowRightOnRectangle
+  HiOutlineArrowRightOnRectangle,
+  HiOutlineArrowsRightLeft,
+  HiOutlineCog6Tooth
 } from 'react-icons/hi2'
 
 export default function Sidebar() {
@@ -15,6 +16,7 @@ export default function Sidebar() {
   const navItems = [
     { path: '/', label: 'Inicio', icon: HiOutlineHome },
     { path: '/customers', label: 'Clientes', icon: HiOutlineUsers },
+    { path: '/transactions', label: 'Transacciones', icon: HiOutlineArrowsRightLeft },
     { path: '/settings', label: 'Ajustes', icon: HiOutlineCog6Tooth }
   ]
 

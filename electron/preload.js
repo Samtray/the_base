@@ -25,7 +25,9 @@ contextBridge.exposeInMainWorld('api', {
     list: (customerId, page, limit) => ipcRenderer.invoke('transactions:list', customerId, page, limit),
     create: (data) => ipcRenderer.invoke('transactions:create', data),
     getPhoto: (id) => ipcRenderer.invoke('transactions:get-photo', id),
-    recent: (limit) => ipcRenderer.invoke('transactions:recent', limit)
+    recent: (limit) => ipcRenderer.invoke('transactions:recent', limit),
+    updateDescription: (id, description) => ipcRenderer.invoke('transactions:update-description', id, description),
+    search: (filters) => ipcRenderer.invoke('transactions:search', filters)
   },
 
   // Dashboard

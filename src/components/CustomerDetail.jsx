@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { AnimatedNumber } from './AnimatedNumber'
+import { getAvatarColor } from '../utils'
 import TransactionModal from './TransactionModal'
+import DescriptionModal from './DescriptionModal'
 import PhotoLightbox from './PhotoLightbox'
 import {
   HiOutlineArrowLeft,
@@ -9,7 +11,10 @@ import {
   HiOutlinePlusCircle,
   HiOutlineMinusCircle,
   HiOutlinePhoto,
-  HiOutlineArrowRight
+  HiOutlineArrowRight,
+  HiOutlinePencilSquare,
+  HiOutlineCheck,
+  HiOutlineXMark
 } from 'react-icons/hi2'
 
 export default function CustomerDetail() {
@@ -23,7 +28,12 @@ export default function CustomerDetail() {
   const [showTxModal, setShowTxModal] = useState(false)
   const [txType, setTxType] = useState('add')
   const [lightboxPhoto, setLightboxPhoto] = useState(null)
-  const limit = 10
+  const [descModalTx, setDescModalTx] = useState(null)
+  const [editing, setEditing] = useState(false)
+  const [editForm, setEditForm] = useState({ name: '', nickname: '', phone: '' })
+  const [saving, setSaving] = useState(false)
+  const [editError, setEditError] = useState('')
+  const limit = 5
 
   useEffect(() => {
     loadCustomer()
@@ -74,9 +84,58 @@ export default function CustomerDetail() {
     }
   }
 
+  function startEditing() {
+    setEditForm({ name: customer.name, nickname: customer.nickname || '', phone: customer.phone })
+    setEditing(true)
+    setEditError('')
+  }
+
+  function cancelEditing() {
+    setEditing(false)
+    setEditError('')
+  }
+
+  async function saveCustomer() {
+    if (!editForm.name.trim()) {
+      setEditError('El nombre es obligatorio')
+      return
+    }
+    if (!editForm.phone.trim()) {
+      setEditError('El teléfono es obligatorio')
+      return
+    }
+    if (editForm.phone.replace(/\D/g, '').length > 10) {
+      setEditError('El teléfono debe tener máximo 10 dígitos')
+      return
+    }
+
+    setSaving(true)
+    setEditError('')
+    try {
+      const result = await window.api.customers.update(parseInt(id), editForm)
+      if (result.success) {
+        setCustomer({ ...customer, ...editForm })
+        setEditing(false)
+      } else {
+        setEditError(result.error || 'Error al guardar')
+      }
+    } catch {
+      setEditError('Error de conexión')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function handleDescriptionSaved(txId, newDesc) {
+    setTransactions(prev => prev.map(tx =>
+      tx.id === txId ? { ...tx, description: newDesc } : tx
+    ))
+    setDescModalTx(null)
+  }
+
   function formatCurrency(amount) {
     const prefix = amount >= 0 ? '' : '-'
-    return `${prefix}$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    return `${prefix}$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
   }
 
   function formatDate(dateStr) {
@@ -111,28 +170,90 @@ export default function CustomerDetail() {
       </button>
 
       <div className="customer-detail-header">
-        <div className="d-flex align-items-center gap-4">
-          <div className="customer-avatar-large">
-            {customer.name.charAt(0).toUpperCase()}
+        {editing ? (
+          <div className="d-flex align-items-start gap-4 flex-fill">
+            <div className="customer-avatar-large" style={{ background: getAvatarColor(customer.name) }}>
+              {customer.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="flex-fill">
+              <div className="mb-2">
+                <label className="form-label small mb-1">Nombre</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={editForm.name}
+                  onChange={e => setEditForm({ ...editForm, name: e.target.value })}
+                  autoFocus
+                  disabled={saving}
+                />
+              </div>
+              <div className="mb-2">
+                <label className="form-label small mb-1">Apodo</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={editForm.nickname}
+                  onChange={e => setEditForm({ ...editForm, nickname: e.target.value })}
+                  disabled={saving}
+                />
+              </div>
+              <div className="mb-2">
+                <label className="form-label small mb-1">Teléfono</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={editForm.phone}
+                  onChange={e => setEditForm({ ...editForm, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                  maxLength={10}
+                  disabled={saving}
+                />
+              </div>
+              {editError && <p className="text-danger small mb-0 mt-1">{editError}</p>}
+              <div className="d-flex gap-2 mt-2">
+                <button className="btn btn-sm btn-success" onClick={saveCustomer} disabled={saving}>
+                  {saving ? (
+                    <><span className="spinner-border spinner-border-sm me-1" role="status" /> Guardando...</>
+                  ) : (
+                    <><HiOutlineCheck size={14} /> Guardar</>
+                  )}
+                </button>
+                <button className="btn btn-sm btn-secondary" onClick={cancelEditing} disabled={saving}>
+                  <HiOutlineXMark size={14} /> Cancelar
+                </button>
+              </div>
+            </div>
           </div>
-          <div>
-            <h2 className="mb-1">{customer.name}</h2>
-            {customer.nickname && (
-              <p className="text-muted mb-1">"{customer.nickname}"</p>
-            )}
-            <p className="text-muted mb-0"><HiOutlinePhone size={14} /> {customer.phone}</p>
-          </div>
-        </div>
+        ) : (
+          <>
+            <div className="d-flex align-items-center gap-4">
+              <div className="customer-avatar-large" style={{ background: getAvatarColor(customer.name) }}>
+                {customer.name.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <div className="d-flex align-items-center gap-2">
+                  <h2 className="mb-0">{customer.name}</h2>
+                  <button className="btn btn-sm btn-outline-secondary p-1 lh-1" onClick={startEditing} title="Editar información">
+                    <HiOutlinePencilSquare size={14} />
+                  </button>
+                </div>
+                {customer.nickname && (
+                  <p className="text-muted mb-1 mt-1">"{customer.nickname}"</p>
+                )}
+                <p className="text-muted mb-0"><HiOutlinePhone size={14} /> {customer.phone}</p>
+              </div>
+            </div>
 
-        <div className="balance-card">
-          <span className="balance-label">Saldo Actual</span>
-          <AnimatedNumber
-            value={customer.balance}
-            prefix="$"
-            className={`balance-big ${customer.balance >= 0 ? 'text-success' : 'text-danger'}`}
-            decimals={2}
-          />
-        </div>
+            <div className="balance-card">
+              <span className="balance-label">Saldo Actual</span>
+              <AnimatedNumber
+                value={customer.balance}
+                prefix="$"
+                className={`balance-big ${customer.balance >= 0 ? 'text-success' : 'text-danger'}`}
+                decimals={2}
+              />
+            </div>
+          </>
+        )}
       </div>
 
       <div className="d-flex gap-2 mb-4">
@@ -146,7 +267,7 @@ export default function CustomerDetail() {
           className="btn btn-danger btn-lg flex-fill"
           onClick={() => { setTxType('decrement'); setShowTxModal(true) }}
         >
-          <HiOutlineMinusCircle size={20} /> Decrementar
+          <HiOutlineMinusCircle size={20} /> Decremento de Crédito
         </button>
       </div>
 
@@ -181,13 +302,15 @@ export default function CustomerDetail() {
                       <td className="small text-muted">{formatDate(tx.createdAt)}</td>
                       <td>
                         <span className={`badge ${tx.type === 'add' ? 'bg-success' : 'bg-danger'}`}>
-                          {tx.type === 'add' ? 'Crédito' : 'Débito'}
+                          {tx.type === 'add' ? 'Agregado' : 'Decremento'}
                         </span>
                       </td>
                       <td className={tx.type === 'add' ? 'text-success fw-medium' : 'text-danger fw-medium'}>
                         {tx.type === 'add' ? '+' : '-'}{formatCurrency(tx.amount)}
                       </td>
-                      <td>{tx.description}</td>
+                      <td className="desc-cell" onClick={() => setDescModalTx(tx)}>
+                        <span className="desc-text">{tx.description}</span>
+                      </td>
                       <td>
                         {tx.hasPhoto ? (
                           <button
@@ -244,6 +367,14 @@ export default function CustomerDetail() {
         <PhotoLightbox
           photo={lightboxPhoto}
           onClose={() => setLightboxPhoto(null)}
+        />
+      )}
+
+      {descModalTx && (
+        <DescriptionModal
+          transaction={descModalTx}
+          onClose={() => setDescModalTx(null)}
+          onSave={(newDesc) => handleDescriptionSaved(descModalTx.id, newDesc)}
         />
       )}
     </div>

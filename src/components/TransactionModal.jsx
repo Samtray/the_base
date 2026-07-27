@@ -73,7 +73,7 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
       <div className="modal-card transaction-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h5 className="modal-title">
-            {type === 'add' ? <><HiOutlinePlusCircle size={18} /> Agregar Crédito</> : <><HiOutlineMinusCircle size={18} /> Decrementar Crédito</>}
+            {type === 'add' ? <><HiOutlinePlusCircle size={18} /> Agregar Crédito</> : <><HiOutlineMinusCircle size={18} /> Decremento</>}
           </h5>
           <button className="btn-close" onClick={onClose} />
         </div>
@@ -84,7 +84,7 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
             <div className="form-control-plaintext fw-medium">
               {customer.name}
               <span className="text-muted ms-2">
-                (Saldo: ${customer.balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })})
+                (Saldo: ${customer.balance.toLocaleString('es-MX', { minimumFractionDigits: 0 })})
               </span>
             </div>
           </div>
@@ -97,14 +97,14 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
                 onClick={() => {}}
                 disabled
               >
-                <HiOutlinePlusCircle size={16} /> Crédito
+                <HiOutlinePlusCircle size={16} /> Agregar
               </button>
               <button
                 className={`btn flex-fill ${type === 'decrement' ? 'btn-danger' : 'btn-outline-danger'}`}
                 onClick={() => {}}
                 disabled
               >
-                <HiOutlineMinusCircle size={16} /> Débito
+                <HiOutlineMinusCircle size={16} /> Decrementar
               </button>
             </div>
           </div>
@@ -116,8 +116,8 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
               <input
                 type="number"
                 className="form-control form-control-lg"
-                step="0.01"
-                min="0.01"
+                step="1"
+                min="1"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
                 placeholder="0.00"
@@ -188,7 +188,7 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
                 Guardando...
               </>
             ) : (
-              `Guardar ${type === 'add' ? 'Crédito' : 'Débito'}`
+              `Guardar`
             )}
           </button>
         </div>

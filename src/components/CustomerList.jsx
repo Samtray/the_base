@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { debounce } from '../utils'
+import { debounce, getAvatarColor } from '../utils'
 import {
   HiOutlinePlusCircle,
   HiOutlineMagnifyingGlass,
@@ -64,7 +64,7 @@ export default function CustomerList() {
   }
 
   function formatCurrency(amount) {
-    return `$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    return `$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
   }
 
   const totalPages = Math.ceil(total / limit)
@@ -149,7 +149,7 @@ export default function CustomerList() {
                 className="customer-card"
                 onClick={() => navigate(`/customers/${customer.id}`)}
               >
-                <div className="customer-avatar">
+                <div className="customer-avatar" style={{ background: getAvatarColor(customer.name) }}>
                   {customer.name.charAt(0).toUpperCase()}
                 </div>
                 <div className="customer-info">
@@ -247,8 +247,9 @@ export default function CustomerList() {
                   type="text"
                   className="form-control"
                   value={newCustomer.phone}
-                  onChange={e => setNewCustomer({ ...newCustomer, phone: e.target.value })}
-                  placeholder="Número de teléfono"
+                  onChange={e => setNewCustomer({ ...newCustomer, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                  placeholder="Número de teléfono (10 dígitos)"
+                  maxLength={10}
                 />
               </div>
               {formError && <p className="text-danger small">{formError}</p>}

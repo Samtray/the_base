@@ -125,6 +125,88 @@ function transactionHandlers(ipcMain) {
     return { transactions: rows }
   })
 
+  // Search transactions with filters (for Transacciones module)
+  ipcMain.handle('transactions:search', async (_event, filters) => {
+    const db = getDatabase()
+    const { query = '', type = '', description = '', amountMin, amountMax, page = 1, limit = 10 } = filters
+    const offset = (page - 1) * limit
+    const params = []
+    const conditions = []
+
+    if (query) {
+      const term = `%${query}%`
+      conditions.push('(c.name LIKE ? OR c.nickname LIKE ? OR c.phone LIKE ?)')
+      params.push(term, term, term)
+    }
+
+    if (type && type !== 'all') {
+      conditions.push('t.type = ?')
+      params.push(type)
+    }
+
+    if (description) {
+      conditions.push('t.description LIKE ?')
+      params.push(`%${description}%`)
+    }
+
+    if (amountMin !== undefined && amountMin !== null && amountMin !== '') {
+      conditions.push('t.amount >= ?')
+      params.push(Number(amountMin))
+    }
+
+    if (amountMax !== undefined && amountMax !== null && amountMax !== '') {
+      conditions.push('t.amount <= ?')
+      params.push(Number(amountMax))
+    }
+
+    const whereClause = conditions.length > 0 ? 'WHERE ' + conditions.join(' AND ') : ''
+
+    const countResult = execParams(`
+      SELECT COUNT(*) as count
+      FROM transactions t
+      JOIN customers c ON t.customer_id = c.id
+      ${whereClause}
+    `, params)
+    const total = countResult[0]?.values[0]?.[0] || 0
+
+    const result = execParams(`
+      SELECT t.id, t.customer_id, t.type, t.amount, t.description,
+             CASE WHEN t.photo IS NOT NULL THEN 1 ELSE 0 END as has_photo,
+             t.photo_mime, t.created_at, c.name as customer_name
+      FROM transactions t
+      JOIN customers c ON t.customer_id = c.id
+      ${whereClause}
+      ORDER BY t.created_at DESC
+      LIMIT ? OFFSET ?
+    `, [...params, limit, offset])
+
+    const rows = result[0]?.values.map(row => ({
+      id: row[0],
+      customerId: row[1],
+      type: row[2],
+      amount: row[3],
+      description: row[4],
+      hasPhoto: row[5] === 1,
+      photoMime: row[6],
+      createdAt: row[7],
+      customerName: row[8]
+    })) || []
+
+    return { transactions: rows, total, page, limit }
+  })
+
+  // Update transaction description
+  ipcMain.handle('transactions:update-description', async (_event, id, description) => {
+    const db = getDatabase()
+    try {
+      db.run('UPDATE transactions SET description = ? WHERE id = ?', [description, id])
+      saveDatabase()
+      return { success: true }
+    } catch (err) {
+      return { success: false, error: err.message }
+    }
+  })
+
   // Open image file dialog
   ipcMain.handle('dialog:open-image', async () => {
     const result = await dialog.showOpenDialog({

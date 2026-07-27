@@ -1,1 +1,30 @@
-var{contextBridge:e,ipcRenderer:t}=require("electron");e.exposeInMainWorld(`api`,{auth:{checkSetup:()=>t.invoke(`auth:check-setup`),setup:e=>t.invoke(`auth:setup`,e),login:e=>t.invoke(`auth:login`,e),changePin:(e,n)=>t.invoke(`auth:change-pin`,e,n)},customers:{list:(e,n)=>t.invoke(`customers:list`,e,n),search:e=>t.invoke(`customers:search`,e),get:e=>t.invoke(`customers:get`,e),create:e=>t.invoke(`customers:create`,e),update:(e,n)=>t.invoke(`customers:update`,e,n),delete:e=>t.invoke(`customers:delete`,e),totalCount:()=>t.invoke(`customers:total-count`)},transactions:{list:(e,n,r)=>t.invoke(`transactions:list`,e,n,r),create:e=>t.invoke(`transactions:create`,e),getPhoto:e=>t.invoke(`transactions:get-photo`,e),recent:e=>t.invoke(`transactions:recent`,e)},dashboard:{stats:()=>t.invoke(`dashboard:stats`)},dialog:{openImage:()=>t.invoke(`dialog:open-image`)}});
+//#region electron/preload.js
+var { contextBridge, ipcRenderer } = require("electron");
+contextBridge.exposeInMainWorld("api", {
+	auth: {
+		checkSetup: () => ipcRenderer.invoke("auth:check-setup"),
+		setup: (pin) => ipcRenderer.invoke("auth:setup", pin),
+		login: (pin) => ipcRenderer.invoke("auth:login", pin),
+		changePin: (oldPin, newPin) => ipcRenderer.invoke("auth:change-pin", oldPin, newPin)
+	},
+	customers: {
+		list: (page, limit) => ipcRenderer.invoke("customers:list", page, limit),
+		search: (query) => ipcRenderer.invoke("customers:search", query),
+		get: (id) => ipcRenderer.invoke("customers:get", id),
+		create: (data) => ipcRenderer.invoke("customers:create", data),
+		update: (id, data) => ipcRenderer.invoke("customers:update", id, data),
+		delete: (id) => ipcRenderer.invoke("customers:delete", id),
+		totalCount: () => ipcRenderer.invoke("customers:total-count")
+	},
+	transactions: {
+		list: (customerId, page, limit) => ipcRenderer.invoke("transactions:list", customerId, page, limit),
+		create: (data) => ipcRenderer.invoke("transactions:create", data),
+		getPhoto: (id) => ipcRenderer.invoke("transactions:get-photo", id),
+		recent: (limit) => ipcRenderer.invoke("transactions:recent", limit),
+		updateDescription: (id, description) => ipcRenderer.invoke("transactions:update-description", id, description),
+		search: (filters) => ipcRenderer.invoke("transactions:search", filters)
+	},
+	dashboard: { stats: () => ipcRenderer.invoke("dashboard:stats") },
+	dialog: { openImage: () => ipcRenderer.invoke("dialog:open-image") }
+});
+//#endregion

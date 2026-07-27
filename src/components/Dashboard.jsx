@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatedNumber } from './AnimatedNumber'
+import DescriptionModal from './DescriptionModal'
 import {
   HiOutlineUsers,
   HiOutlineCurrencyDollar,
   HiOutlineArrowTrendingUp,
   HiOutlineTrophy,
   HiOutlinePlusCircle,
-  HiOutlineUser,
   HiOutlineArrowRight
 } from 'react-icons/hi2'
 
@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null)
   const [recentTransactions, setRecentTransactions] = useState([])
   const [loading, setLoading] = useState(true)
+  const [descModalTx, setDescModalTx] = useState(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -36,8 +37,23 @@ export default function Dashboard() {
     }
   }
 
+  function handleDescriptionSaved(txId, newDesc) {
+    setRecentTransactions(prev => prev.map(tx =>
+      tx.id === txId ? { ...tx, description: newDesc } : tx
+    ))
+    setDescModalTx(null)
+  }
+
+  function formatTime(dateStr) {
+    const [datePart, timePart] = dateStr.split(' ')
+    const [y, m, d] = datePart.split('-')
+    const [h, min] = timePart.split(':')
+    const date = new Date(y, m - 1, d, h, min)
+    return date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+  }
+
   function formatCurrency(amount) {
-    return `$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    return `$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
   }
 
   if (loading) {
@@ -52,7 +68,6 @@ export default function Dashboard() {
     <div className="page-container">
       <div className="page-header">
         <h2 className="page-title">Panel Principal</h2>
-        <p className="page-subtitle">Resumen de operaciones</p>
       </div>
 
       <div className="stats-grid">
@@ -67,7 +82,7 @@ export default function Dashboard() {
         <div className="stat-card stat-card-credits">
           <div className="stat-icon"><HiOutlineCurrencyDollar size={24} /></div>
           <div className="stat-info">
-            <span className="stat-label">Créditos Activos</span>
+            <span className="stat-label">Total de Crédito</span>
             <AnimatedNumber
               value={stats?.totalCredits || 0}
               prefix="$"
@@ -109,13 +124,6 @@ export default function Dashboard() {
           <HiOutlinePlusCircle size={20} />
           Nueva Transacción
         </button>
-        <button
-          className="btn btn-outline-danger btn-lg d-flex align-items-center gap-2"
-          onClick={() => navigate('/customers')}
-        >
-          <HiOutlineUser size={20} />
-          Ver Clientes
-        </button>
       </div>
 
       <div className="card mt-4">
@@ -123,7 +131,7 @@ export default function Dashboard() {
           <h5 className="mb-0">Transacciones Recientes</h5>
           <button
             className="btn btn-sm btn-outline-danger"
-            onClick={() => navigate('/customers')}
+            onClick={() => navigate('/transactions')}
           >
             Ver todas <HiOutlineArrowRight size={14} />
           </button>
@@ -154,18 +162,17 @@ export default function Dashboard() {
                       </td>
                       <td>
                         <span className={`badge ${tx.type === 'add' ? 'bg-success' : 'bg-danger'}`}>
-                          {tx.type === 'add' ? 'Crédito' : 'Débito'}
+                          {tx.type === 'add' ? 'Agregado' : 'Decremento'}
                         </span>
                       </td>
                       <td className={tx.type === 'add' ? 'text-success fw-medium' : 'text-danger fw-medium'}>
                         {tx.type === 'add' ? '+' : '-'}{formatCurrency(tx.amount)}
                       </td>
-                      <td className="text-muted">{tx.description}</td>
+                      <td className="desc-cell" onClick={e => { e.stopPropagation(); setDescModalTx(tx) }}>
+                        <span className="desc-text">{tx.description}</span>
+                      </td>
                       <td className="text-muted small">
-                        {new Date(tx.createdAt + 'Z').toLocaleTimeString('es-MX', {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
+                        {formatTime(tx.createdAt)}
                       </td>
                     </tr>
                   ))}
@@ -175,6 +182,14 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {descModalTx && (
+        <DescriptionModal
+          transaction={descModalTx}
+          onClose={() => setDescModalTx(null)}
+          onSave={(newDesc) => handleDescriptionSaved(descModalTx.id, newDesc)}
+        />
+      )}
     </div>
   )
 }

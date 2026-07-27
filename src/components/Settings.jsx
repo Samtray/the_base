@@ -52,7 +52,7 @@ export default function Settings() {
         <div className="col-md-6">
           <div className="card">
             <div className="card-header">
-              <h5 className="mb-0">🔐 Cambiar PIN</h5>
+              <h5 className="mb-0"><HiOutlineLockClosed size={18} /> Cambiar PIN</h5>
             </div>
             <div className="card-body">
               <form onSubmit={handleChangePin}>

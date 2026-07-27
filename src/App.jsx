@@ -8,6 +8,7 @@ import Dashboard from './components/Dashboard'
 import CustomerList from './components/CustomerList'
 import CustomerDetail from './components/CustomerDetail'
 import Settings from './components/Settings'
+import TransactionsPage from './components/TransactionsPage'
 
 function AppContent() {
   const { isAuthenticated, isLoading, isSetup } = useAuth()
@@ -39,6 +40,7 @@ function AppContent() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/customers" element={<CustomerList />} />
         <Route path="/customers/:id" element={<CustomerDetail />} />
+        <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
