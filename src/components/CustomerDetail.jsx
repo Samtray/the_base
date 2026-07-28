@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { AnimatedNumber } from './AnimatedNumber'
-import { getAvatarColor } from '../utils'
+import { getAvatarColor, formatRelativeTime, formatExactDate, useAutoRefresh, formatCurrency } from '../utils'
+import { api } from '../api'
 import TransactionModal from './TransactionModal'
 import DescriptionModal from './DescriptionModal'
 import PhotoLightbox from './PhotoLightbox'
@@ -12,12 +13,11 @@ import {
   HiOutlineMinusCircle,
   HiOutlinePhoto,
   HiOutlineArrowRight,
-  HiOutlinePencilSquare,
-  HiOutlineCheck,
-  HiOutlineXMark
+  HiOutlinePencilSquare
 } from 'react-icons/hi2'
 
 export default function CustomerDetail() {
+  useAutoRefresh()
   const { id } = useParams()
   const navigate = useNavigate()
   const [customer, setCustomer] = useState(null)
@@ -29,6 +29,7 @@ export default function CustomerDetail() {
   const [txType, setTxType] = useState('add')
   const [lightboxPhoto, setLightboxPhoto] = useState(null)
   const [descModalTx, setDescModalTx] = useState(null)
+  const [showDateId, setShowDateId] = useState(null)
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({ name: '', nickname: '', phone: '' })
   const [saving, setSaving] = useState(false)
@@ -36,49 +37,37 @@ export default function CustomerDetail() {
   const limit = 5
 
   useEffect(() => {
-    loadCustomer()
-  }, [id])
+    loadAll()
+  }, [id, page])
 
-  useEffect(() => {
-    if (customer && customer.id === parseInt(id)) {
-      loadTransactions()
-    }
-  }, [id, page, customer])
-
-  async function loadCustomer() {
-    try {
-      const result = await window.api.customers.get(parseInt(id))
-      setCustomer(result.customer)
-    } catch (err) {
-      console.error('Failed to load customer:', err)
-    }
-  }
-
-  async function loadTransactions() {
+  async function loadAll() {
     setLoading(true)
     try {
-      const result = await window.api.transactions.list(parseInt(id), page, limit)
-      setTransactions(result.transactions || [])
-      setTotal(result.total || 0)
+      const [customerResult, txResult] = await Promise.all([
+        api.customers.get(parseInt(id)),
+        api.transactions.list(parseInt(id), page, limit)
+      ])
+      setCustomer(customerResult.customer)
+      setTransactions(txResult.transactions || [])
+      setTotal(txResult.total || 0)
     } catch (err) {
-      console.error('Failed to load transactions:', err)
+      console.error('Failed to load customer detail:', err)
     } finally {
       setLoading(false)
     }
   }
 
   async function handleTransaction(data) {
-    const result = await window.api.transactions.create(data)
+    const result = await api.transactions.create(data)
     if (result.success) {
       setShowTxModal(false)
-      loadCustomer()
-      loadTransactions()
+      loadAll()
     }
     return result
   }
 
   async function handleViewPhoto(txId) {
-    const result = await window.api.transactions.getPhoto(txId)
+    const result = await api.transactions.getPhoto(txId)
     if (result.photo) {
       setLightboxPhoto(result.photo)
     }
@@ -112,7 +101,7 @@ export default function CustomerDetail() {
     setSaving(true)
     setEditError('')
     try {
-      const result = await window.api.customers.update(parseInt(id), editForm)
+      const result = await api.customers.update(parseInt(id), editForm)
       if (result.success) {
         setCustomer({ ...customer, ...editForm })
         setEditing(false)
@@ -133,35 +122,7 @@ export default function CustomerDetail() {
     setDescModalTx(null)
   }
 
-  function formatCurrency(amount) {
-    const prefix = amount >= 0 ? '' : '-'
-    return `${prefix}$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
-  }
-
-  function formatDate(dateStr) {
-    // Date is stored as localtime, parse directly
-    const [datePart, timePart] = dateStr.split(' ')
-    const [y, m, d] = datePart.split('-')
-    const [h, min] = timePart.split(':')
-    const date = new Date(y, m - 1, d, h, min)
-    return date.toLocaleDateString('es-MX', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
-
   const totalPages = Math.ceil(total / limit)
-
-  if (!customer) {
-    return (
-      <div className="page-loading">
-        <div className="spinner-border text-danger" role="status" />
-      </div>
-    )
-  }
 
   return (
     <div className="page-container">
@@ -170,7 +131,19 @@ export default function CustomerDetail() {
       </button>
 
       <div className="customer-detail-header">
-        {editing ? (
+        {!customer ? (
+          <div className="d-flex align-items-center gap-4 flex-fill">
+            <div className="customer-avatar-large" style={{ background: '#e5e7eb' }} />
+            <div className="flex-fill" style={{ lineHeight: 2 }}>
+              <div className="skeleton-text" style={{ width: '180px', height: '1.5rem', borderRadius: '6px', background: 'var(--color-bg)' }} />
+              <div className="skeleton-text mt-2" style={{ width: '120px', height: '1rem', borderRadius: '6px', background: 'var(--color-bg)' }} />
+              <div className="skeleton-text mt-1" style={{ width: '140px', height: '1rem', borderRadius: '6px', background: 'var(--color-bg)' }} />
+            </div>
+            <div className="balance-card">
+              <div className="skeleton-text" style={{ width: '100px', height: '2.5rem', borderRadius: '8px', background: 'var(--color-bg)' }} />
+            </div>
+          </div>
+        ) : editing ? (
           <div className="d-flex align-items-start gap-4 flex-fill">
             <div className="customer-avatar-large" style={{ background: getAvatarColor(customer.name) }}>
               {customer.name.charAt(0).toUpperCase()}
@@ -214,11 +187,11 @@ export default function CustomerDetail() {
                   {saving ? (
                     <><span className="spinner-border spinner-border-sm me-1" role="status" /> Guardando...</>
                   ) : (
-                    <><HiOutlineCheck size={14} /> Guardar</>
+                    'Guardar'
                   )}
                 </button>
                 <button className="btn btn-sm btn-secondary" onClick={cancelEditing} disabled={saving}>
-                  <HiOutlineXMark size={14} /> Cancelar
+                  Cancelar
                 </button>
               </div>
             </div>
@@ -249,29 +222,32 @@ export default function CustomerDetail() {
                 value={customer.balance}
                 prefix="$"
                 className={`balance-big ${customer.balance >= 0 ? 'text-success' : 'text-danger'}`}
-                decimals={2}
               />
+
             </div>
           </>
         )}
       </div>
 
-      <div className="d-flex gap-2 mb-4">
-        <button
-          className="btn btn-success btn-lg flex-fill"
-          onClick={() => { setTxType('add'); setShowTxModal(true) }}
-        >
-          <HiOutlinePlusCircle size={20} /> Agregar Crédito
-        </button>
-        <button
-          className="btn btn-danger btn-lg flex-fill"
-          onClick={() => { setTxType('decrement'); setShowTxModal(true) }}
-        >
-          <HiOutlineMinusCircle size={20} /> Decremento de Crédito
-        </button>
-      </div>
+      {customer && (
+        <div className="d-flex gap-2 mb-4">
+          <button
+            className="btn btn-success btn-lg flex-fill"
+            onClick={() => { setTxType('add'); setShowTxModal(true) }}
+          >
+            <HiOutlinePlusCircle size={20} /> Agregar Crédito
+          </button>
+          <button
+            className="btn btn-danger btn-lg flex-fill"
+            onClick={() => { setTxType('decrement'); setShowTxModal(true) }}
+          >
+            <HiOutlineMinusCircle size={20} /> Restar Crédito
+          </button>
+        </div>
+      )}
 
-      <div className="card">
+      {customer && (
+        <div className="card">
         <div className="card-header">
           <h5 className="mb-0">Historial de Transacciones</h5>
         </div>
@@ -299,19 +275,26 @@ export default function CustomerDetail() {
                 <tbody>
                   {transactions.map(tx => (
                     <tr key={tx.id}>
-                      <td className="small text-muted">{formatDate(tx.createdAt)}</td>
-                      <td>
+                      <td className="small text-muted" title={formatExactDate(tx.createdAt)} data-label="Fecha"
+                        onClick={() => setShowDateId(showDateId === tx.id ? null : tx.id)}
+                        style={{ cursor: 'pointer' }}>
+                        {showDateId === tx.id ? formatExactDate(tx.createdAt) : formatRelativeTime(tx.createdAt)}
+                      </td>
+                      <td data-label="Tipo">
                         <span className={`badge ${tx.type === 'add' ? 'bg-success' : 'bg-danger'}`}>
-                          {tx.type === 'add' ? 'Agregado' : 'Decremento'}
+                          {tx.type === 'add' ? 'Agregado' : 'Restado'}
                         </span>
                       </td>
-                      <td className={tx.type === 'add' ? 'text-success fw-medium' : 'text-danger fw-medium'}>
+                      <td className={tx.type === 'add' ? 'text-success fw-medium' : 'text-danger fw-medium'} data-label="Monto">
                         {tx.type === 'add' ? '+' : '-'}{formatCurrency(tx.amount)}
                       </td>
-                      <td className="desc-cell" onClick={() => setDescModalTx(tx)}>
-                        <span className="desc-text">{tx.description}</span>
+                      <td className="desc-cell" onClick={() => setDescModalTx(tx)} data-label="Descripción">
+                        <div className="desc-wrapper">
+                          <span className="desc-text">{tx.description}</span>
+                          <HiOutlinePencilSquare size={12} className="text-muted flex-shrink-0 desc-icon" style={{ opacity: 0.65 }} />
+                        </div>
                       </td>
-                      <td>
+                      <td data-label="Foto">
                         {tx.hasPhoto ? (
                           <button
                             className="btn btn-sm btn-outline-secondary"
@@ -331,6 +314,7 @@ export default function CustomerDetail() {
           )}
         </div>
       </div>
+      )}
 
       {totalPages > 1 && (
         <div className="d-flex justify-content-center align-items-center gap-2 mt-3">
@@ -354,7 +338,7 @@ export default function CustomerDetail() {
         </div>
       )}
 
-      {showTxModal && (
+      {customer && showTxModal && (
         <TransactionModal
           customer={customer}
           type={txType}

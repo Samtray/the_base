@@ -1,21 +1,25 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import DescriptionModal from './DescriptionModal'
 import PhotoLightbox from './PhotoLightbox'
-import { debounce } from '../utils'
+import { debounce, formatRelativeTime, formatExactDate, useAutoRefresh, formatCurrency } from '../utils'
+import { api } from '../api'
 import {
   HiOutlineMagnifyingGlass,
   HiOutlineFunnel,
   HiOutlineArrowLeft,
   HiOutlineArrowRight,
   HiOutlinePhoto,
-  HiOutlineXMark
+  HiOutlineXMark,
+  HiOutlinePencilSquare
 } from 'react-icons/hi2'
 
 const LIMIT_OPTIONS = [10, 25, 50, 100]
 
 export default function TransactionsPage() {
+  useAutoRefresh()
   const navigate = useNavigate()
+  const isFirstRender = useRef(true)
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
@@ -23,6 +27,7 @@ export default function TransactionsPage() {
   const [total, setTotal] = useState(0)
   const [descModalTx, setDescModalTx] = useState(null)
   const [lightboxPhoto, setLightboxPhoto] = useState(null)
+  const [showDateId, setShowDateId] = useState(null)
 
   // Filters
   const [query, setQuery] = useState('')
@@ -57,6 +62,11 @@ export default function TransactionsPage() {
   }, [page, limit])
 
   useEffect(() => {
+    // Skip on initial mount — page/limit effect already loaded data
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
     setPage(1)
     // Debounced search always starts from page 1 when filters change
     debouncedSearch(getFilters({ page: 1 }))
@@ -65,7 +75,7 @@ export default function TransactionsPage() {
   async function loadTransactions(filters) {
     setLoading(true)
     try {
-      const result = await window.api.transactions.search(filters)
+      const result = await api.transactions.search(filters)
       setTransactions(result.transactions || [])
       setTotal(result.total || 0)
     } catch (err) {
@@ -83,7 +93,7 @@ export default function TransactionsPage() {
   }
 
   async function handleViewPhoto(txId) {
-    const result = await window.api.transactions.getPhoto(txId)
+    const result = await api.transactions.getPhoto(txId)
     if (result.photo) {
       setLightboxPhoto(result.photo)
     }
@@ -98,24 +108,6 @@ export default function TransactionsPage() {
     setPage(1)
   }
 
-  function formatCurrency(amount) {
-    return `$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
-  }
-
-  function formatDate(dateStr) {
-    const [datePart, timePart] = dateStr.split(' ')
-    const [y, m, d] = datePart.split('-')
-    const [h, min] = timePart.split(':')
-    const date = new Date(y, m - 1, d, h, min)
-    return date.toLocaleDateString('es-MX', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
-
   const totalPages = Math.ceil(total / limit)
   const hasActiveFilters = query || typeFilter || descFilter || amountMin || amountMax
 
@@ -124,7 +116,7 @@ export default function TransactionsPage() {
       <div className="page-header">
         <div>
           <h2 className="page-title">Transacciones</h2>
-          <p className="page-subtitle">{total} transaccione{total !== 1 ? 's' : ''}</p>
+          <p className="page-subtitle">{total} transaccion{total !== 1 ? 'es' : ''}</p>
         </div>
         <button
           className="btn btn-outline-danger d-flex align-items-center gap-2"
@@ -166,7 +158,7 @@ export default function TransactionsPage() {
                 <select className="form-select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
                   <option value="">Todos</option>
                   <option value="add">Agregado</option>
-                  <option value="decrement">Decremento</option>
+                  <option value="decrement">Restaso</option>
                 </select>
               </div>
               <div className="col-md-3">
@@ -239,24 +231,30 @@ export default function TransactionsPage() {
                 </thead>
                 <tbody>
                   {transactions.map(tx => (
-                    <tr key={tx.id} className="tx-row" style={{ cursor: 'pointer' }}
-                      onClick={() => navigate(`/customers/${tx.customerId}`)}>
-                      <td>
+                    <tr key={tx.id} className="tx-row">
+                      <td data-label="Cliente" style={{ cursor: 'pointer' }} onClick={() => navigate(`/customers/${tx.customerId}`)}>
                         <span className="fw-medium">{tx.customerName}</span>
                       </td>
-                      <td>
+                      <td data-label="Tipo">
                         <span className={`badge ${tx.type === 'add' ? 'bg-success' : 'bg-danger'}`}>
-                          {tx.type === 'add' ? 'Agregado' : 'Decremento'}
+                          {tx.type === 'add' ? 'Agregado' : 'Restado'}
                         </span>
                       </td>
-                      <td className={tx.type === 'add' ? 'text-success fw-medium' : 'text-danger fw-medium'}>
+                      <td className={tx.type === 'add' ? 'text-success fw-medium' : 'text-danger fw-medium'} data-label="Monto">
                         {tx.type === 'add' ? '+' : '-'}{formatCurrency(tx.amount)}
                       </td>
-                      <td className="desc-cell" onClick={e => { e.stopPropagation(); setDescModalTx(tx) }}>
-                        <span className="desc-text">{tx.description}</span>
+                      <td className="desc-cell" onClick={e => { e.stopPropagation(); setDescModalTx(tx) }} data-label="Descripción">
+                        <div className="desc-wrapper">
+                          <span className="desc-text">{tx.description}</span>
+                          <HiOutlinePencilSquare size={12} className="text-muted flex-shrink-0 desc-icon" style={{ opacity: 0.65 }} />
+                        </div>
                       </td>
-                      <td className="small text-muted">{formatDate(tx.createdAt)}</td>
-                      <td>
+                      <td className="small text-muted" title={formatExactDate(tx.createdAt)} data-label="Fecha"
+                        onClick={() => setShowDateId(showDateId === tx.id ? null : tx.id)}
+                        style={{ cursor: 'pointer' }}>
+                        {showDateId === tx.id ? formatExactDate(tx.createdAt) : formatRelativeTime(tx.createdAt)}
+                      </td>
+                      <td data-label="Foto">
                         {tx.hasPhoto ? (
                           <button
                             className="btn btn-sm btn-outline-secondary"

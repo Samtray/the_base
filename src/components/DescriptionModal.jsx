@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { HiOutlineXMark, HiOutlinePencilSquare, HiOutlineCheck } from 'react-icons/hi2'
+import { HiOutlinePencilSquare } from 'react-icons/hi2'
+
+import { api } from '../api'
 
 export default function DescriptionModal({ transaction, onClose, onSave }) {
   const [editing, setEditing] = useState(false)
@@ -33,7 +35,7 @@ export default function DescriptionModal({ transaction, onClose, onSave }) {
     setError('')
 
     try {
-      const result = await window.api.transactions.updateDescription(transaction.id, description.trim())
+      const result = await api.transactions.updateDescription(transaction.id, description.trim())
       if (result.success) {
         onSave(description.trim())
         setEditing(false)
@@ -83,14 +85,14 @@ export default function DescriptionModal({ transaction, onClose, onSave }) {
               <button className="btn btn-secondary" onClick={() => { setEditing(false); setDescription(transaction.description); setError('') }} disabled={saving}>
                 Cancelar
               </button>
-              <button className="btn btn-danger" onClick={handleSave} disabled={saving || !description.trim()}>
+              <button className="btn btn-success" onClick={handleSave} disabled={saving || !description.trim()}>
                 {saving ? (
                   <>
                     <span className="spinner-border spinner-border-sm me-2" role="status" />
                     Guardando...
                   </>
                 ) : (
-                  <><HiOutlineCheck size={16} /> Guardar</>
+                  'Guardar'
                 )}
               </button>
             </>
@@ -99,7 +101,7 @@ export default function DescriptionModal({ transaction, onClose, onSave }) {
               <button className="btn btn-secondary" onClick={onClose}>
                 Cerrar
               </button>
-              <button className="btn btn-outline-danger" onClick={() => setEditing(true)}>
+              <button className="btn btn-outline-success" onClick={() => setEditing(true)}>
                 <HiOutlinePencilSquare size={16} /> Editar
               </button>
             </>

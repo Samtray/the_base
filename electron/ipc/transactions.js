@@ -42,6 +42,31 @@ function transactionHandlers(ipcMain) {
   ipcMain.handle('transactions:create', async (_event, data) => {
     const db = getDatabase()
     try {
+      // Validate amount is a whole number
+      if (!Number.isInteger(Number(data.amount))) {
+        return { success: false, error: 'El monto debe ser un número entero' }
+      }
+
+      if (Number(data.amount) <= 0) {
+        return { success: false, error: 'El monto debe ser mayor a cero' }
+      }
+
+      // Check if decrement would make balance negative
+      if (data.type === 'decrement') {
+        const balanceResult = execParams(
+          'SELECT balance FROM customers WHERE id = ?',
+          [data.customerId]
+        )
+        const currentBalance = balanceResult[0]?.values[0]?.[0] || 0
+
+        if (currentBalance - Number(data.amount) < 0) {
+          return {
+            success: false,
+            error: `Saldo insuficiente. Saldo actual: $${currentBalance.toLocaleString('es-MX', { minimumFractionDigits: 0 })}. Monto de resta: $${Number(data.amount).toLocaleString('es-MX', { minimumFractionDigits: 0 })}`
+          }
+        }
+      }
+
       // Insert transaction
       let photoBuffer = null
       let photoMime = null
@@ -58,7 +83,7 @@ function transactionHandlers(ipcMain) {
       `, [data.customerId, data.type, data.amount, data.description, photoBuffer, photoMime])
 
       // Update customer balance
-      const balanceChange = data.type === 'add' ? data.amount : -data.amount
+      const balanceChange = data.type === 'add' ? Number(data.amount) : -Number(data.amount)
       db.run(`
         UPDATE customers
         SET balance = balance + ?, updated_at = datetime('now', 'localtime')

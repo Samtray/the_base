@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { debounce, getAvatarColor } from '../utils'
+import { debounce, getAvatarColor, formatCurrency } from '../utils'
+import { api } from '../api'
 import {
   HiOutlinePlusCircle,
   HiOutlineMagnifyingGlass,
@@ -12,6 +13,7 @@ import {
 } from 'react-icons/hi2'
 
 export default function CustomerList() {
+  const isFirstRender = useRef(true)
   const [customers, setCustomers] = useState([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
@@ -33,7 +35,7 @@ export default function CustomerList() {
   const debouncedSearch = useCallback(
     debounce(async (query) => {
       if (query) {
-        const result = await window.api.customers.search(query)
+        const result = await api.customers.search(query)
         setCustomers(result.customers || [])
       } else {
         setPage(1)
@@ -44,16 +46,21 @@ export default function CustomerList() {
   )
 
   useEffect(() => {
+    // Skip on initial mount — page/query effect already loaded data
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
     if (searchQuery) {
       setPage(1)
+      debouncedSearch(searchQuery)
     }
-    debouncedSearch(searchQuery)
   }, [searchQuery])
 
   async function loadCustomers() {
     setLoading(true)
     try {
-      const result = await window.api.customers.list(page, limit)
+      const result = await api.customers.list(page, limit)
       setCustomers(result.customers || [])
       setTotal(result.total || 0)
     } catch (err) {
@@ -61,10 +68,6 @@ export default function CustomerList() {
     } finally {
       setLoading(false)
     }
-  }
-
-  function formatCurrency(amount) {
-    return `$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
   }
 
   const totalPages = Math.ceil(total / limit)
@@ -77,7 +80,7 @@ export default function CustomerList() {
     setSaving(true)
     setFormError('')
     try {
-      const result = await window.api.customers.create(newCustomer)
+      const result = await api.customers.create(newCustomer)
       if (result.success) {
         setShowAddModal(false)
         setNewCustomer({ name: '', nickname: '', phone: '' })

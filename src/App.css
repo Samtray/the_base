@@ -841,6 +841,175 @@ body {
 }
 
 /* ================================================================
+   RESPONSIVE TABLES (mobile card layout)
+   ================================================================ */
+
+@media (max-width: 768px) {
+  .table-responsive table,
+  .table-responsive thead,
+  .table-responsive tbody,
+  .table-responsive th,
+  .table-responsive td,
+  .table-responsive tr {
+    display: block;
+  }
+
+  .table-responsive thead {
+    display: none;
+  }
+
+  .table-responsive tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 1rem;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .table-responsive td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.4rem 0;
+    border: none;
+    gap: 0.5rem;
+  }
+
+  .table-responsive td + td {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .table-responsive td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 0.7rem;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+  }
+
+  .table-responsive td:last-child {
+    padding-bottom: 0;
+  }
+
+  /* Hide the empty photo cell separator when no photo button */
+  .table-responsive td:empty {
+    display: none;
+  }
+
+  /* ================================================================
+     MOBILE TAP SUPPRESSION — prevent ALL background/color changes on tap
+     ================================================================ */
+
+  /* Disable Bootstrap's hover variable on mobile */
+  .table-hover tbody tr:hover {
+    --bs-table-hover-bg: transparent !important;
+    --bs-table-accent-bg: transparent !important;
+  }
+
+  /* Suppress ALL interactive state changes on rows */
+  .table-responsive tr,
+  .table-responsive tr:hover,
+  .table-responsive tr:active,
+  .table-responsive tr:focus,
+  .table-responsive tr:focus-within,
+  .table-responsive tr:focus-visible {
+    background: var(--color-surface) !important;
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+    touch-action: manipulation !important;
+  }
+
+  /* Suppress ALL interactive state changes on cells */
+  .table-responsive td:hover,
+  .table-responsive td:active,
+  .table-responsive td:focus,
+  .table-responsive td:focus-within,
+  .table-responsive td:focus-visible,
+  .table-responsive tr:hover td,
+  .table-responsive tr:active td,
+  .table-responsive tr:focus td,
+  .table-responsive tr:focus-within td {
+    background: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  /* Same for tx-row */
+  .tx-row:hover,
+  .tx-row:active,
+  .tx-row:focus,
+  .tx-row:focus-within,
+  .tx-row:focus-visible {
+    background: var(--color-surface) !important;
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+    touch-action: manipulation !important;
+  }
+
+  .tx-row:hover td,
+  .tx-row:active td,
+  .tx-row:focus td,
+  .tx-row:focus-within td {
+    background: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    color: inherit !important;
+  }
+
+  /* Also suppress the desc-cell hover text color change on mobile */
+  .desc-cell:hover .desc-text {
+    color: inherit !important;
+  }
+
+  .table-responsive td.desc-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.1rem;
+    cursor: pointer;
+    max-width: none;
+    min-width: 0;
+    padding-bottom: 0.3rem;
+  }
+
+  .table-responsive td.desc-cell::before {
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .table-responsive td.desc-cell .desc-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .table-responsive td.desc-cell .desc-text {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .table-responsive td.desc-cell .desc-icon {
+    flex-shrink: 0;
+  }
+}
+
+/* ================================================================
    DESCRIPTION TRUNCATION
    ================================================================ */
 
@@ -849,7 +1018,15 @@ body {
   cursor: pointer;
 }
 
+.desc-wrapper {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
 .desc-text {
+  flex: 1;
+  min-width: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -858,6 +1035,11 @@ body {
   line-height: 1.4;
   color: var(--color-text);
   transition: color 0.15s ease;
+}
+
+.desc-icon {
+  flex-shrink: 0;
+  margin-top: 0.2em;
 }
 
 .desc-cell:hover .desc-text {
@@ -884,42 +1066,129 @@ body {
    ================================================================ */
 
 @media (max-width: 768px) {
-  .sidebar {
-    width: 60px;
-    min-width: 60px;
+  .app-layout {
+    flex-direction: column;
   }
 
-  .brand-text,
-  .nav-label {
-    display: none;
+  .main-content {
+    order: 1;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .sidebar {
+    order: 2;
+    width: 100%;
+    min-width: auto;
+    height: auto;
+    flex-direction: row;
+    position: sticky;
+    bottom: 0;
+    padding: 0;
   }
 
   .sidebar-brand {
-    justify-content: center;
-    padding: 1rem;
+    display: none;
   }
 
   .sidebar-nav {
-    padding: 0.5rem;
+    flex-direction: row;
+    padding: 0;
+    gap: 0;
+    flex: 1;
   }
 
   .nav-item {
+    flex: 1;
+    flex-direction: column;
     justify-content: center;
-    padding: 0.75rem;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.4rem 0.35rem;
+    border-radius: 0;
+    font-size: 0.6rem;
+    border-top: 2px solid transparent;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .nav-item .nav-icon {
+    font-size: 1.35rem;
+    color: inherit;
+  }
+
+  .nav-item.active {
+    background: #fff;
+    color: var(--color-primary);
+    border-top-color: var(--color-primary);
+  }
+
+  .nav-item.active .nav-icon {
+    color: var(--color-primary);
+  }
+
+  .nav-label {
+    white-space: nowrap;
+    display: block;
+  }
+
+  .sidebar-footer {
+    padding: 0;
+    border-top: none;
+    flex-shrink: 0;
+  }
+
+  .logout-btn {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 0;
+    font-size: 0.6rem;
+    border-top: 2px solid transparent;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .logout-btn:hover {
+    color: #fff;
+  }
+
+  .logout-btn .nav-icon {
+    font-size: 1.35rem;
+    color: inherit;
   }
 
   .page-container {
     padding: 1rem;
   }
 
+  /* Remove outer card double-background when inner rows are cards */
+  .card:has(.table-responsive) {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  .card:has(.table-responsive) .card-header {
+    border-radius: var(--radius-md);
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-sm);
+  }
+
   .stats-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 
   .customer-detail-header {
     flex-direction: column;
-    text-align: center;
+    text-align: left;
+    align-items: flex-start;
     gap: 1rem;
+  }
+
+  .customer-detail-header .balance-card {
+    align-self: center;
   }
 
   .balance-big {

@@ -2,20 +2,25 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatedNumber } from './AnimatedNumber'
 import DescriptionModal from './DescriptionModal'
+import { formatRelativeTime, formatExactDate, useAutoRefresh, formatCurrency } from '../utils'
+import { api } from '../api'
 import {
   HiOutlineUsers,
   HiOutlineCurrencyDollar,
   HiOutlineArrowTrendingUp,
   HiOutlineTrophy,
   HiOutlinePlusCircle,
-  HiOutlineArrowRight
+  HiOutlineArrowRight,
+  HiOutlinePencilSquare
 } from 'react-icons/hi2'
 
 export default function Dashboard() {
+  useAutoRefresh()
   const [stats, setStats] = useState(null)
   const [recentTransactions, setRecentTransactions] = useState([])
   const [loading, setLoading] = useState(true)
   const [descModalTx, setDescModalTx] = useState(null)
+  const [showDateId, setShowDateId] = useState(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -25,8 +30,8 @@ export default function Dashboard() {
   async function loadData() {
     try {
       const [statsResult, txResult] = await Promise.all([
-        window.api.dashboard.stats(),
-        window.api.transactions.recent(8)
+        api.dashboard.stats(),
+        api.transactions.recent(8)
       ])
       setStats(statsResult)
       setRecentTransactions(txResult.transactions || [])
@@ -44,23 +49,9 @@ export default function Dashboard() {
     setDescModalTx(null)
   }
 
-  function formatTime(dateStr) {
-    const [datePart, timePart] = dateStr.split(' ')
-    const [y, m, d] = datePart.split('-')
-    const [h, min] = timePart.split(':')
-    const date = new Date(y, m - 1, d, h, min)
-    return date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
-  }
-
-  function formatCurrency(amount) {
-    return `$${Math.abs(amount).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
-  }
-
-  if (loading) {
+  function StatSkeleton({ width = '60%' }) {
     return (
-      <div className="page-loading">
-        <div className="spinner-border text-danger" role="status" />
-      </div>
+      <div className="stat-skeleton" style={{ width, height: '1.75rem', borderRadius: '6px', background: 'var(--color-bg)' }} />
     )
   }
 
@@ -75,7 +66,7 @@ export default function Dashboard() {
           <div className="stat-icon"><HiOutlineUsers size={24} /></div>
           <div className="stat-info">
             <span className="stat-label">Total Clientes</span>
-            <AnimatedNumber value={stats?.totalCustomers || 0} className="stat-value" />
+            {loading ? <StatSkeleton width="40%" /> : <AnimatedNumber value={stats?.totalCustomers || 0} className="stat-value" />}
           </div>
         </div>
 
@@ -83,12 +74,13 @@ export default function Dashboard() {
           <div className="stat-icon"><HiOutlineCurrencyDollar size={24} /></div>
           <div className="stat-info">
             <span className="stat-label">Total de Crédito</span>
-            <AnimatedNumber
-              value={stats?.totalCredits || 0}
-              prefix="$"
-              className="stat-value"
-              decimals={2}
-            />
+            {loading ? <StatSkeleton width="55%" /> : (
+              <AnimatedNumber
+                value={stats?.totalCredits || 0}
+                prefix="$"
+                className="stat-value"
+              />
+            )}
           </div>
         </div>
 
@@ -96,7 +88,7 @@ export default function Dashboard() {
           <div className="stat-icon"><HiOutlineArrowTrendingUp size={24} /></div>
           <div className="stat-info">
             <span className="stat-label">Operaciones Hoy</span>
-            <AnimatedNumber value={stats?.todayTransactions || 0} className="stat-value" />
+            {loading ? <StatSkeleton width="30%" /> : <AnimatedNumber value={stats?.todayTransactions || 0} className="stat-value" />}
           </div>
         </div>
 
@@ -104,7 +96,9 @@ export default function Dashboard() {
           <div className="stat-icon"><HiOutlineTrophy size={24} /></div>
           <div className="stat-info">
             <span className="stat-label">Mejor Cliente</span>
-            {stats?.topCustomer ? (
+            {loading ? (
+              <StatSkeleton width="60%" />
+            ) : stats?.topCustomer ? (
               <>
                 <span className="stat-value-sm">{stats.topCustomer.name}</span>
                 <span className="stat-sub-value">{formatCurrency(stats.topCustomer.balance)}</span>
@@ -137,7 +131,11 @@ export default function Dashboard() {
           </button>
         </div>
         <div className="card-body p-0">
-          {recentTransactions.length === 0 ? (
+          {loading ? (
+            <div className="text-center py-5">
+              <div className="spinner-border spinner-border-sm text-danger" role="status" />
+            </div>
+          ) : recentTransactions.length === 0 ? (
             <div className="empty-state">
               <p className="text-muted mb-0">No hay transacciones aún</p>
             </div>
@@ -155,24 +153,28 @@ export default function Dashboard() {
                 </thead>
                 <tbody>
                   {recentTransactions.map(tx => (
-                    <tr key={tx.id} className="tx-row" style={{ cursor: 'pointer' }}
-                      onClick={() => navigate(`/customers/${tx.customerId}`)}>
-                      <td>
+                    <tr key={tx.id} className="tx-row">
+                      <td data-label="Cliente" style={{ cursor: 'pointer' }} onClick={() => navigate(`/customers/${tx.customerId}`)}>
                         <span className="fw-medium">{tx.customerName}</span>
                       </td>
-                      <td>
+                      <td data-label="Tipo">
                         <span className={`badge ${tx.type === 'add' ? 'bg-success' : 'bg-danger'}`}>
-                          {tx.type === 'add' ? 'Agregado' : 'Decremento'}
+                          {tx.type === 'add' ? 'Agregado' : 'Restado'}
                         </span>
                       </td>
-                      <td className={tx.type === 'add' ? 'text-success fw-medium' : 'text-danger fw-medium'}>
+                      <td className={tx.type === 'add' ? 'text-success fw-medium' : 'text-danger fw-medium'} data-label="Monto">
                         {tx.type === 'add' ? '+' : '-'}{formatCurrency(tx.amount)}
                       </td>
-                      <td className="desc-cell" onClick={e => { e.stopPropagation(); setDescModalTx(tx) }}>
-                        <span className="desc-text">{tx.description}</span>
+                      <td className="desc-cell" onClick={e => { e.stopPropagation(); setDescModalTx(tx) }} data-label="Descripción">
+                        <div className="desc-wrapper">
+                          <span className="desc-text">{tx.description}</span>
+                          <HiOutlinePencilSquare size={12} className="text-muted flex-shrink-0 desc-icon" style={{ opacity: 0.65 }} />
+                        </div>
                       </td>
-                      <td className="text-muted small">
-                        {formatTime(tx.createdAt)}
+                      <td className="text-muted small" title={formatExactDate(tx.createdAt)} data-label="Hora"
+                        onClick={() => setShowDateId(showDateId === tx.id ? null : tx.id)}
+                        style={{ cursor: 'pointer' }}>
+                        {showDateId === tx.id ? formatExactDate(tx.createdAt) : formatRelativeTime(tx.createdAt)}
                       </td>
                     </tr>
                   ))}

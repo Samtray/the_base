@@ -1,5 +1,4 @@
-import React from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import {
   HiOutlineHome,
@@ -11,7 +10,6 @@ import {
 
 export default function Sidebar() {
   const { logout } = useAuth()
-  const location = useLocation()
 
   const navItems = [
     { path: '/', label: 'Inicio', icon: HiOutlineHome },
@@ -32,10 +30,8 @@ export default function Sidebar() {
           <NavLink
             key={item.path}
             to={item.path}
-            className={({ isActive }) =>
-              `nav-item ${isActive && location.pathname === item.path ? 'active' : ''}`
-            }
-            end={item.path === '/'}
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            end
           >
             <item.icon className="nav-icon" />
             <span className="nav-label">{item.label}</span>

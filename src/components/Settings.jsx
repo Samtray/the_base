@@ -1,6 +1,12 @@
 import React, { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { HiOutlineCog6Tooth, HiOutlineLockClosed } from 'react-icons/hi2'
+import { api } from '../api'
+import {
+  HiOutlineCog6Tooth,
+  HiOutlineLockClosed,
+  HiOutlineEye,
+  HiOutlineEyeSlash
+} from 'react-icons/hi2'
 
 export default function Settings() {
   const { logout } = useAuth()
@@ -9,6 +15,9 @@ export default function Settings() {
   const [confirmPin, setConfirmPin] = useState('')
   const [message, setMessage] = useState({ type: '', text: '' })
   const [saving, setSaving] = useState(false)
+  const [showOldPin, setShowOldPin] = useState(false)
+  const [showNewPin, setShowNewPin] = useState(false)
+  const [showConfirmPin, setShowConfirmPin] = useState(false)
 
   async function handleChangePin(e) {
     e.preventDefault()
@@ -25,7 +34,7 @@ export default function Settings() {
 
     setSaving(true)
     try {
-      const result = await window.api.auth.changePin(oldPin, newPin)
+      const result = await api.auth.changePin(oldPin, newPin)
       if (result.success) {
         setMessage({ type: 'success', text: 'PIN actualizado correctamente' })
         setOldPin('')
@@ -58,39 +67,72 @@ export default function Settings() {
               <form onSubmit={handleChangePin}>
                 <div className="mb-3">
                   <label className="form-label">PIN Actual</label>
-                  <input
-                    type="password"
-                    className="form-control"
-                    value={oldPin}
-                    onChange={e => setOldPin(e.target.value)}
-                    maxLength={6}
-                    inputMode="numeric"
-                    autoComplete="off"
-                  />
+                  <div className="input-group">
+                    <input
+                      type={showOldPin ? 'text' : 'password'}
+                      className="form-control"
+                      value={oldPin}
+                      onChange={e => setOldPin(e.target.value)}
+                      maxLength={6}
+                      inputMode="numeric"
+                      autoComplete="off"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      onClick={() => setShowOldPin(!showOldPin)}
+                      tabIndex={-1}
+                      title={showOldPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                    >
+                      {showOldPin ? <HiOutlineEyeSlash size={18} /> : <HiOutlineEye size={18} />}
+                    </button>
+                  </div>
                 </div>
                 <div className="mb-3">
                   <label className="form-label">Nuevo PIN</label>
-                  <input
-                    type="password"
-                    className="form-control"
-                    value={newPin}
-                    onChange={e => setNewPin(e.target.value)}
-                    maxLength={6}
-                    inputMode="numeric"
-                    autoComplete="off"
-                  />
+                  <div className="input-group">
+                    <input
+                      type={showNewPin ? 'text' : 'password'}
+                      className="form-control"
+                      value={newPin}
+                      onChange={e => setNewPin(e.target.value)}
+                      maxLength={6}
+                      inputMode="numeric"
+                      autoComplete="off"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      onClick={() => setShowNewPin(!showNewPin)}
+                      tabIndex={-1}
+                      title={showNewPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                    >
+                      {showNewPin ? <HiOutlineEyeSlash size={18} /> : <HiOutlineEye size={18} />}
+                    </button>
+                  </div>
                 </div>
                 <div className="mb-3">
                   <label className="form-label">Confirmar Nuevo PIN</label>
-                  <input
-                    type="password"
-                    className="form-control"
-                    value={confirmPin}
-                    onChange={e => setConfirmPin(e.target.value)}
-                    maxLength={6}
-                    inputMode="numeric"
-                    autoComplete="off"
-                  />
+                  <div className="input-group">
+                    <input
+                      type={showConfirmPin ? 'text' : 'password'}
+                      className="form-control"
+                      value={confirmPin}
+                      onChange={e => setConfirmPin(e.target.value)}
+                      maxLength={6}
+                      inputMode="numeric"
+                      autoComplete="off"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      onClick={() => setShowConfirmPin(!showConfirmPin)}
+                      tabIndex={-1}
+                      title={showConfirmPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+                    >
+                      {showConfirmPin ? <HiOutlineEyeSlash size={18} /> : <HiOutlineEye size={18} />}
+                    </button>
+                  </div>
                 </div>
                 {message.text && (
                   <div className={`alert alert-${message.type} py-2 small`} role="alert">

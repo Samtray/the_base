@@ -17,7 +17,7 @@ function authHandlers(ipcMain) {
     const count = result[0]?.values[0]?.[0] || 0
 
     if (count > 0) {
-      return { success: false, error: 'Admin account already exists' }
+      return { success: false, error: 'Ya existe una cuenta de administrador' }
     }
 
     const hash = bcrypt.hashSync(pin, 10)
@@ -32,7 +32,7 @@ function authHandlers(ipcMain) {
     const result = db.exec('SELECT password_hash FROM admin WHERE id = 1')
 
     if (!result[0]?.values[0]) {
-      return { success: false, error: 'No admin account found' }
+      return { success: false, error: 'No se encontró cuenta de administrador' }
     }
 
     const hash = result[0].values[0][0]
@@ -41,7 +41,7 @@ function authHandlers(ipcMain) {
     if (isValid) {
       return { success: true }
     } else {
-      return { success: false, error: 'Invalid PIN' }
+      return { success: false, error: 'PIN incorrecto' }
     }
   })
 
@@ -51,14 +51,14 @@ function authHandlers(ipcMain) {
     const result = db.exec('SELECT password_hash FROM admin WHERE id = 1')
 
     if (!result[0]?.values[0]) {
-      return { success: false, error: 'No admin account found' }
+      return { success: false, error: 'No se encontró cuenta de administrador' }
     }
 
     const hash = result[0].values[0][0]
     const isValid = bcrypt.compareSync(oldPin, hash)
 
     if (!isValid) {
-      return { success: false, error: 'Current PIN is incorrect' }
+      return { success: false, error: 'El PIN actual es incorrecto' }
     }
 
     const newHash = bcrypt.hashSync(newPin, 10)

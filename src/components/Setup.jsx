@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { HiOutlineArrowLeft } from 'react-icons/hi2'
+import { HiOutlineArrowLeft, HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2'
 
 export default function Setup() {
   const [step, setStep] = useState('create') // 'create' | 'confirm'
@@ -8,8 +8,11 @@ export default function Setup() {
   const [confirmPin, setConfirmPin] = useState(['', '', '', '', '', ''])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPin, setShowPin] = useState(false)
   const inputRefs = useRef([])
+  const handleConfirmRef = useRef(null)
   const { setup } = useAuth()
+  handleConfirmRef.current = handleConfirm
 
   useEffect(() => {
     inputRefs.current[0]?.focus()
@@ -33,7 +36,7 @@ export default function Setup() {
 
     if (index === 5 && value) {
       if (isConfirm) {
-        setTimeout(() => handleConfirm(), 100)
+        setTimeout(() => handleConfirmRef.current(), 100)
       } else {
         setTimeout(() => {
           setStep('confirm')
@@ -69,7 +72,7 @@ export default function Setup() {
     
     if (pasted.length === 6) {
       inputRefs.current[isConfirm ? 11 : 5]?.focus()
-      if (isConfirm) setTimeout(() => handleConfirm(), 100)
+      if (isConfirm) setTimeout(() => handleConfirmRef.current(), 100)
       else setTimeout(() => setStep('confirm'), 200)
     }
   }
@@ -124,7 +127,7 @@ export default function Setup() {
               <input
                 key={step === 'create' ? index : index + 6}
                 ref={el => inputRefs.current[step === 'create' ? index : index + 6] = el}
-                type="password"
+                type={showPin ? 'text' : 'password'}
                 maxLength={1}
                 value={digit}
                 onChange={e => handleChange(index, e.target.value, step === 'confirm')}
@@ -138,7 +141,18 @@ export default function Setup() {
             ))}
           </div>
 
-          {error && <p className="auth-error">{error}</p>}
+          <button
+            type="button"
+            className="btn btn-sm btn-link text-secondary pin-toggle-btn mt-1 mb-1"
+            onClick={() => setShowPin(!showPin)}
+            tabIndex={-1}
+            title={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+          >
+            {showPin ? <HiOutlineEyeSlash size={20} /> : <HiOutlineEye size={20} />}
+            <span className="small ms-1">{showPin ? 'Ocultar' : 'Mostrar'}</span>
+          </button>
+
+          {error && <p className="auth-error mt-2">{error}</p>}
 
           {step === 'confirm' && (
             <button
@@ -146,6 +160,7 @@ export default function Setup() {
               onClick={() => {
                 setStep('create')
                 setError('')
+                setPin(['', '', '', '', '', ''])
                 setConfirmPin(['', '', '', '', '', ''])
               }}
               disabled={loading}
@@ -168,9 +183,21 @@ export default function Setup() {
           )}
 
           {step === 'create' && (
-            <p className="text-muted small mt-3">
-              Ingresa un PIN de 4 a 6 dígitos
-            </p>
+            <>
+              {pin.join('').length >= 4 ? (
+                <button
+                  className="btn btn-danger auth-btn mt-3"
+                  onClick={() => setStep('confirm')}
+                  disabled={loading}
+                >
+                  Siguiente
+                </button>
+              ) : (
+                <p className="text-muted small mt-3">
+                  Ingresa un PIN de 4 a 6 dígitos
+                </p>
+              )}
+            </>
           )}
         </div>
       </div>

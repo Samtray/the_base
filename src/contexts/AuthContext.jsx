@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
+import { api } from '../api'
 
 const AuthContext = createContext(null)
 
@@ -13,7 +14,7 @@ export function AuthProvider({ children }) {
 
   async function checkSetup() {
     try {
-      const result = await window.api.auth.checkSetup()
+      const result = await api.auth.checkSetup()
       setIsSetup(result.isSetup)
     } catch (err) {
       console.error('Failed to check setup:', err)
@@ -24,7 +25,7 @@ export function AuthProvider({ children }) {
 
   async function login(pin) {
     try {
-      const result = await window.api.auth.login(pin)
+      const result = await api.auth.login(pin)
       if (result.success) {
         setIsAuthenticated(true)
         return { success: true }
@@ -37,7 +38,7 @@ export function AuthProvider({ children }) {
 
   async function setup(pin) {
     try {
-      const result = await window.api.auth.setup(pin)
+      const result = await api.auth.setup(pin)
       if (result.success) {
         setIsSetup(true)
         setIsAuthenticated(true)

@@ -6,9 +6,17 @@ import {
   HiOutlineXMark
 } from 'react-icons/hi2'
 
+import { api } from '../api'
+
 export default function TransactionModal({ customer, type, onClose, onSave }) {
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
+
+  function handleAmountChange(e) {
+    // Only allow whole numbers — strip any non-digit characters
+    const val = e.target.value.replace(/\D/g, '')
+    setAmount(val)
+  }
   const [photo, setPhoto] = useState(null)
   const [photoMime, setPhotoMime] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -17,7 +25,7 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
 
   async function handleSelectPhoto() {
     try {
-      const result = await window.api.dialog.openImage()
+      const result = await api.dialog.openImage()
       if (result.file) {
         setPhoto(result.file.data)
         setPhotoMime(result.file.mime)
@@ -41,7 +49,7 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
   }
 
   async function handleSubmit() {
-    if (!amount || parseFloat(amount) <= 0) {
+    if (!amount || parseInt(amount, 10) <= 0) {
       setError('Ingresa un monto válido')
       return
     }
@@ -56,7 +64,7 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
     const result = await onSave({
       customerId: customer.id,
       type,
-      amount: parseFloat(amount),
+      amount: parseInt(amount, 10),
       description: description.trim(),
       photoBase64: photo || null,
       photoMime: photoMime || null
@@ -73,7 +81,7 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
       <div className="modal-card transaction-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h5 className="modal-title">
-            {type === 'add' ? <><HiOutlinePlusCircle size={18} /> Agregar Crédito</> : <><HiOutlineMinusCircle size={18} /> Decremento</>}
+            {type === 'add' ? <><HiOutlinePlusCircle size={18} /> Agregar Crédito</> : <><HiOutlineMinusCircle size={18} /> Restar</>}
           </h5>
           <button className="btn-close" onClick={onClose} />
         </div>
@@ -104,7 +112,7 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
                 onClick={() => {}}
                 disabled
               >
-                <HiOutlineMinusCircle size={16} /> Decrementar
+                <HiOutlineMinusCircle size={16} /> Restar
               </button>
             </div>
           </div>
@@ -119,8 +127,8 @@ export default function TransactionModal({ customer, type, onClose, onSave }) {
                 step="1"
                 min="1"
                 value={amount}
-                onChange={e => setAmount(e.target.value)}
-                placeholder="0.00"
+                onChange={handleAmountChange}
+                placeholder="0"
                 autoFocus
               />
               <span className="input-group-text">MXN</span>

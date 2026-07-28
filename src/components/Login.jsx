@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
+import { HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2'
 
 export default function Login() {
   const [pin, setPin] = useState(['', '', '', '', '', ''])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPin, setShowPin] = useState(false)
   const inputRefs = useRef([])
   const { login } = useAuth()
 
@@ -78,7 +80,7 @@ export default function Login() {
               <input
                 key={index}
                 ref={el => inputRefs.current[index] = el}
-                type="password"
+                type={showPin ? 'text' : 'password'}
                 maxLength={1}
                 value={digit}
                 onChange={e => handleChange(index, e.target.value)}
@@ -91,7 +93,18 @@ export default function Login() {
             ))}
           </div>
 
-          {error && <p className="auth-error">{error}</p>}
+          <button
+            type="button"
+            className="btn btn-sm btn-link text-secondary pin-toggle-btn mt-1 mb-1"
+            onClick={() => setShowPin(!showPin)}
+            tabIndex={-1}
+            title={showPin ? 'Ocultar PIN' : 'Mostrar PIN'}
+          >
+            {showPin ? <HiOutlineEyeSlash size={20} /> : <HiOutlineEye size={20} />}
+            <span className="small ms-1">{showPin ? 'Ocultar' : 'Mostrar'}</span>
+          </button>
+
+          {error && <p className="auth-error mt-2">{error}</p>}
 
           <button
             className="btn btn-danger auth-btn"
